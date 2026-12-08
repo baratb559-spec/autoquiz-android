@@ -1,7 +1,6 @@
 package com.example.autoquiz
 
 import android.app.Activity
-import android.content.Context
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
@@ -9,7 +8,6 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
-import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -28,16 +26,21 @@ class MainActivity : AppCompatActivity() {
     private var overlayManager: QuizOverlayManager? = null
     private var isAutoRunning = false
 
-    private val optionCoords = mutableMapOf(
-        "A" to Pair(540f, 1050f),
-        "B" to Pair(540f, 1250f),
-        "C" to Pair(540f, 1450f),
-        "D" to Pair(540f, 1650f)
+    private val optionCoords = mutableMapOf<String, Pair<Float, Float>>(
+        "A" to (0.25f to 0.72f),
+        "B" to (0.75f to 0.72f),
+        "C" to (0.25f to 0.84f),
+        "D" to (0.75f to 0.84f)
     )
 
     private val overlayPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            checkAndStartCapture()
+            if (Settings.canDrawOverlays(this)) {
+                requestScreenCapturePermission()
+            } else {
+                statusTv.text = "Status: Izin overlay diperlukan"
+                Toast.makeText(this, "Aktifkan izin Tampilkan di atas aplikasi lain", Toast.LENGTH_LONG).show()
+            }
         }
 
     private val screenCaptureLauncher =
@@ -52,7 +55,7 @@ class MainActivity : AppCompatActivity() {
                 val serviceIntent = Intent(this, ScreenCaptureService::class.java)
                 ContextCompat.startForegroundService(this, serviceIntent)
 
-                 window.decorView.postDelayed({
+                window.decorView.postDelayed({
                     capturer?.release()
                     capturer = ScreenCapturer(applicationContext, result.resultCode, result.data!!)
 
@@ -90,7 +93,7 @@ class MainActivity : AppCompatActivity() {
                     ).also {
                         it.show(optionCoords)
                     }
-
+                    
                     statusTv.text = "Status: Overlay aktif. Geser marker A-D lalu tekan AUTO"
                 }, 300L)
             } else {
@@ -98,8 +101,43 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        apiKeyInput = findViewById(R.id.apiKeyInput)
+        autoClickSwitch = findViewById(R.id.autoClickSwitch)
+        statusTv = findViewById(R.id.statusTv)
+
+        val btnAccessibility: Button = findViewById(R.id.btnAccessibility)
+        val btnStartOverlay: Button = findViewById(R.id.btnStartOverlay)
+
+        btnAccessibility.setOnClickListener {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+
+        btnStartOverlay.setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) {
+                val intent = Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName")
+                )
+                overlayPermissionLauncher.launch(intent)
+            } else {
+                requestScreenCapturePermission()
+            }
+        }
+    }
+
+    private fun requestScreenCapturePermission() {
+        val manager = getSystemService(MediaProjectionManager::class.java)
+        screenCaptureLauncher.launch(manager.createScreenCaptureIntent())
+    }
+
     override fun onDestroy() {
         super.onDestroy()
-        stopAll()
+        flowManager?.stopLoop()
+        overlayManager?.hide()
+        capturer?.release()
     }
 }
