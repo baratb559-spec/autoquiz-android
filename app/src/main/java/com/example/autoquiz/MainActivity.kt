@@ -93,7 +93,7 @@ class MainActivity : AppCompatActivity() {
                     ).also {
                         it.show(optionCoords)
                     }
-                    
+
                     statusTv.text = "Status: Overlay aktif. Geser marker A-D lalu tekan AUTO"
                 }, 300L)
             } else {
@@ -117,15 +117,25 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnStartOverlay.setOnClickListener {
-            if (!Settings.canDrawOverlays(this)) {
-                val intent = Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:$packageName")
-                )
-                overlayPermissionLauncher.launch(intent)
-            } else {
-                requestScreenCapturePermission()
-            }
+            checkAndStartCapture()
+        }
+    }
+
+    private fun checkAndStartCapture() {
+        val apiKey = apiKeyInput.text.toString().trim()
+        if (apiKey.isEmpty()) {
+            Toast.makeText(this, "Masukkan Gemini API Key dulu", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        if (!Settings.canDrawOverlays(this)) {
+            val intent = Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName")
+            )
+            overlayPermissionLauncher.launch(intent)
+        } else {
+            requestScreenCapturePermission()
         }
     }
 
@@ -134,10 +144,16 @@ class MainActivity : AppCompatActivity() {
         screenCaptureLauncher.launch(manager.createScreenCaptureIntent())
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
+    private fun stopAll() {
+        isAutoRunning = false
         flowManager?.stopLoop()
         overlayManager?.hide()
         capturer?.release()
+        stopService(Intent(this, ScreenCaptureService::class.java))
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        stopAll()
     }
 }
