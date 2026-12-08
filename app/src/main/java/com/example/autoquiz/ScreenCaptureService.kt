@@ -12,10 +12,19 @@ import androidx.core.app.NotificationCompat
 class ScreenCaptureService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(101, createNotification())
-        return START_NOT_STICKY
+override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    val notification = createNotification()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        startForeground(
+            101,
+            notification,
+            android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+        )
+    } else {
+        startForeground(101, notification)
+    }
+    return START_NOT_STICKY
+}
     }
 
     private fun createNotification(): Notification {
