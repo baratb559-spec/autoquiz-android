@@ -104,14 +104,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        setContentView(com.example.autoquiz.R.layout.activity_main)
 
-        apiKeyInput = findViewById(R.id.apiKeyInput)
-        autoClickSwitch = findViewById(R.id.autoClickSwitch)
-        statusTv = findViewById(R.id.statusTv)
+        apiKeyInput = findViewById(com.example.autoquiz.R.id.apiKeyInput)
+        autoClickSwitch = findViewById(com.example.autoquiz.R.id.autoClickSwitch)
+        statusTv = findViewById(com.example.autoquiz.R.id.statusTv)
 
-        val btnAccessibility: Button = findViewById(R.id.btnAccessibility)
-        val btnStartOverlay: Button = findViewById(R.id.btnStartOverlay)
+        val btnAccessibility: Button = findViewById(com.example.autoquiz.R.id.btnAccessibility)
+        val btnStartOverlay: Button = findViewById(com.example.autoquiz.R.id.btnStartOverlay)
 
         btnAccessibility.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
